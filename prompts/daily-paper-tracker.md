@@ -139,7 +139,7 @@ The ledger at `data/open_items.json` is the carry-forward guarantee. Schema:
    - Apply the same Quality Standards as any other paper: you must be able to state both **approach** and **finding**. The ledger bypasses the *window* and the *dedup store*, never the relevance bar.
    - If it passes: include it in today's report, add the `[backfill]` marker to its `.paper-meta` line, and note in the card that it is a previously-missed paper now recovered. Then set `status: "resolved"` and `reported: "<today>"`.
    - If it fails the relevance bar: set `status: "dropped"` with the reason in `note`. Never leave it silently open.
-3. **Ledger items do NOT count toward the 5–15 target.** They are additive: a run that drains five backfills must still deliver its usual 5–15 *fresh* papers. Backfills must never crowd out fresh coverage — recovering an old paper is not a substitute for finding this week's ones.
+3. **Backfills are additive.** Include every qualifying ledger item alongside all eligible papers from the current search window. Always complete the fresh search.
 4. Commit the updated `data/open_items.json` alongside the report.
 
 **When you patch the matrix, `CORE`, `GATE`, or the ISSN list for a missed paper, you MUST add that paper to this ledger in the same commit.** That is the step which was missing on 2026-09-24: the CogGym patch was committed, but nothing obliged the next run to publish CogGym, so it never was.
@@ -176,6 +176,8 @@ alone, all four were invisible.
 - Where a script is used, prefer the abstract-aware scorer
   (`scripts/score.py <cands> <seen> <out> [topN]`), which prints `TITLE-HITS` and
   `ABS-ONLY-HITS` separately plus the matched abstract context for each candidate.
+  The optional `topN` limits the console preview only. Review the full scored JSON
+  and scan the raw harvest for relevant title or abstract matches missed by the scorer.
   **When adding terms to the matrix above, add them to `CORE` in
   `scripts/score.py` as well.** The two lists drifted silently once (found
   2026-09-15): the matrix had gained four terms the scorer could not see, so the
@@ -411,7 +413,7 @@ The HTML must be a complete, standalone document. Use the following template str
 6. **If a section has no papers**, write `<div class="empty-section">No papers today.</div>`.
 7. **Remove the flag div entirely** for papers with no methodological concerns.
 8. **If no papers found at all across all sources**, still generate the HTML with a message in the summary table row: "No new papers matching criteria were found today" and a brief note on what was searched.
-9. **Target 5–15 papers** in the final report. If too few, broaden keywords. If too many, apply stricter relevance filtering.
+9. **Include every eligible paper.** There is no minimum, maximum, or per-section quota. Apply the same relevance, verification, deduplication, and quality standards regardless of volume. Rank papers only to order the report. Never exclude a qualifying paper because other papers ranked higher.
 10. **Each paper appears in exactly ONE detailed section.** When a paper spans multiple relevance tags, choose the primary tag (highest priority: LLM-Memory > Schema-Episodic > KV-Networks > Encoding-Retrieval > Cross-cutting > Peripheral) and place the full paper card there only. In the summary table, the paper gets one row with its primary tag dot. Secondary tags should be shown as additional `<span class="tag tag-xxx">` badges within the paper card's `.paper-meta` div (alongside the primary tag), but never as a duplicate paper card in another section. No paper should appear twice in the detailed view.
 11. **Mark recovered papers.** Any paper sourced from the open-items ledger (`data/open_items.json`) gets a literal `[backfill]` marker in its `.paper-meta` line, and the card body opens with a short italic note such as `<em>Recovered from the open-items ledger — missed by the YYYY-MM-DD run; the keyword fix landed after the harvest window had passed it.</em>` Include these papers in the summary table like any other.
 12. **Data & Code badges — run the detector on every paper, badge only positives.** Every paper in the report must be included in the batch annotation described in item 8; use `--doi <DOI-or-URL>` only for ad hoc additions. A paper with no accession still belongs in the batch, because `unknown` is a real answer and you must have asked. Add badges at the end of `.paper-meta`, after the relevance-tag spans:
@@ -428,6 +430,8 @@ The HTML must be a complete, standalone document. Use the following template str
 13. **Never write the availability status into prose as a substitute for the badge.** The badge is the signal. Do not add "Data are openly available on OSF" sentences to the `Approach` or `Finding` fields; those fields are for science, not for data-management reporting. The evidence snippets belong in `data/avail/YYYY-MM-DD.json`, not in the report body.
 
 Before saving or committing generated HTML, strip WorkBuddy editor attributes with `re.sub(r'\sdata-page-node-id="[^"]*"', '', html)`. Verify opening/closing div counts balance, the paper count matches the finalist list, and availability badges occur only in `.paper-meta`.
+
+Derive the expected count from the full set of accepted papers, including backfills. Verify that the summary rows, detailed cards and availability records contain exactly those papers, once each. Use that count for the archive and live checks, even when reusing validation scripts from earlier reports.
 
 ---
 
@@ -509,7 +513,7 @@ Use the `present_files` tool to show the HTML file to the researcher. Include a 
 - **Flag methodological concerns** if obvious from the abstract: extremely small N, no control condition, post-hoc storytelling, weak manipulation check. Be brief — use the ⚠ flag div.
 - **Data/code availability is never an inclusion or ranking criterion.** It is a property to report, not a reason to pick a paper. Do not promote a paper because it ships open data, and do not demote one because it does not — the badge only records what is already true. A paper still has to clear the approach+finding bar on its science.
 - **Exclude papers that are:** pure engineering/applied without mechanistic insight, narrow clinical case studies without computational relevance, or opinion pieces/commentaries without new data or models (unless they are genuinely important theoretical contributions). **Also exclude LLM serving / throughput / KV-compression engineering papers unless they make a concrete memory-mechanism claim** (retention, retrieval, forgetting, drift, KV cache as a memory store) — efficiency claims alone do not qualify.
-- **Use search tools aggressively.** If your initial search returns too few results, broaden the keywords. If too many, narrow to the most recent and most relevant. Target 5–15 papers per day in the final report.
+- **Check search coverage.** Broaden sparse searches and paginate large result sets where possible. Review candidates in batches until screening is complete. Record a reason for each exclusion in private run notes. Disclose any source gaps or unfinished screening in the report.
 
 ---
 
