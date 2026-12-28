@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Paper Tracker — 2026-12-28</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #f8f9fa; color: #1a1a1a; line-height: 1.6;
+    max-width: 800px; margin: 0 auto; padding: 32px 20px;
+  }
+  h1 { font-size: 24px; font-weight: 700; margin-bottom: 4px; color: #111; }
+  .date { color: #666; font-size: 14px; margin-bottom: 24px; }
+  .summary-table { width: 100%; border-collapse: collapse; margin-bottom: 32px;
+    font-size: 13px; background: #fff; border-radius: 6px; overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .summary-table th { text-align: left; padding: 10px 12px; background: #f1f5f9;
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+    color: #555; border-bottom: 2px solid #e5e7eb; }
+  .summary-table td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9;
+    vertical-align: top; }
+  .summary-table tr:hover { background: #f8fafc; }
+  .summary-table .col-tag { width: 80px; white-space: nowrap; }
+  .summary-table .col-title { width: 40%; }
+  .summary-table .col-title a { color: #1d4ed8; text-decoration: none; font-weight: 500; }
+  .summary-table .col-title a:hover { text-decoration: underline; }
+  .summary-table .col-authors { width: 20%; font-size: 12px; color: #888; }
+  .summary-table .col-finding { width: 40%; font-size: 12px; color: #555; line-height: 1.4; }
+  .summary-table .tag-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+  .dot-llm { background: #3b82f6; }
+  .dot-schema { background: #ec4899; }
+  .dot-kv { background: #10b981; }
+  .dot-er { background: #f59e0b; }
+  .dot-cross { background: #6366f1; }
+  .dot-peri { background: #6b7280; }
+  .section { margin-bottom: 32px; }
+  .section-header {
+    font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+    padding: 6px 12px; display: inline-block; border-radius: 3px; margin-bottom: 12px;
+  }
+  .tag-llm { background: #dbeafe; color: #1e40af; }
+  .tag-schema { background: #fce7f3; color: #9d174d; }
+  .tag-kv { background: #d1fae5; color: #065f46; }
+  .tag-er { background: #fef3c7; color: #92400e; }
+  .tag-cross { background: #e0e7ff; color: #3730a3; }
+  .tag-peri { background: #f3f4f6; color: #374151; }
+  .tag-lib { background: #d1fae5; color: #047857; }
+  .tag-avail { background: #e0f2fe; color: #075985; }
+  .tag-code { background: #f3e8ff; color: #6b21a8; }
+  a.tag-avail, a.tag-code { text-decoration: none; }
+  .paper {
+    background: #fff; border-radius: 6px; padding: 18px 20px; margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid #e5e7eb;
+  }
+  .paper-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .paper-title a { color: #1d4ed8; text-decoration: none; }
+  .paper-title a:hover { text-decoration: underline; }
+  .paper-meta { font-size: 12px; color: #888; margin-bottom: 8px; }
+  .paper-meta .tag { display: inline-block; font-size: 11px; font-weight: 500;
+    padding: 1px 6px; border-radius: 3px; margin-left: 6px; }
+  .paper-body { font-size: 13px; color: #444; }
+  .paper-body strong { color: #222; }
+  .paper-body p { margin-bottom: 4px; }
+  .flag { font-size: 12px; color: #b91c1c; background: #fef2f2; padding: 2px 8px;
+    border-radius: 3px; display: inline-block; margin-top: 6px; }
+  .empty-section { font-size: 13px; color: #999; font-style: italic; padding: 8px 0; }
+  .excluded { margin-top: 32px; padding-top: 20px; border-top: 1px solid #e5e7eb; }
+  .excluded h2 { font-size: 16px; font-weight: 600; margin-bottom: 8px; color: #666; }
+  .excluded li { font-size: 13px; color: #888; margin-bottom: 4px; list-style: disc; margin-left: 20px; }
+  .coverage { font-size: 13px; color: #555; margin: -14px 0 24px; }
+  .coverage a { color: #1d4ed8; }
+  .summary-table table { width: 100%; border-collapse: collapse; }
+  .paper-title, .summary-table td { overflow-wrap: anywhere; }
+  @media (max-width: 540px) {
+    body { padding: 22px 12px; }
+    .summary-table thead { position: absolute; width: 1px; height: 1px;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .summary-table tbody, .summary-table tbody tr, .summary-table tbody td { display: block; }
+    .summary-table tbody tr { padding: 9px 12px; border-bottom: 1px solid #e5e7eb; }
+    .summary-table tbody td { padding: 2px 0; width: auto; border: 0; }
+    .summary-table tbody :is(.col-title, .col-authors, .col-finding) { width: auto; }
+    .summary-table .col-tag { width: auto; font-size: 11px; }
+    .summary-table .col-finding { margin-top: 2px; }
+    .paper { padding: 14px; }
+  }
+  .lead { font-size: 14px; color: #333; margin-bottom: 16px; }
+  .match-note { color: #555; font-size: 12px; margin-top: 6px; }
+  .back, .col-finding a { font-size: 12px; color: #1d4ed8; } .paper { scroll-margin-top: 12px; } .paper-meta, .excluded li, .summary-table .col-authors { color: #62666d; }
+</style>
+</head>
+<body>
+<h1 id="top">🧠 Weekly Paper Tracker</h1>
+<div class="date">2026-12-28 · 41 papers · December 21–28, 2026 (Hong Kong) · 36 from the week and 5 backfills</div>
+<p class="coverage"><a href="https://qihongl.github.io/paper-tracking/">Report archive</a></p>
+<p style="font-size:13px;margin-bottom:14px">Jump to <a href="#llm">LLM-Memory</a> · <a href="#schema">Schema-Episodic</a> · <a href="#kv">KV-Networks</a> · <a href="#er">Encoding-Retrieval</a> · <a href="#cross">Cross-cutting</a> · <a href="#peri">Peripheral</a></p>
+<p class="lead">When people switched between two word lists in complete darkness, their gaze shifted to a different part of empty space. In a separate study of language models, two ways of reading attention memory reversed rank when each also had to write its own memory. The gaze study links eye movements to the list being searched. The model study shows how earlier writes change what a later read can recover.</p>
+<div class="summary-table"><table>
+  <thead><tr><th class="col-tag" scope="col">Tag</th><th class="col-title" scope="col">Title</th><th class="col-authors" scope="col">Authors</th><th class="col-finding" scope="col">Key finding</th></tr></thead>
+  <tbody>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-llm"></span>LLM-Memory</td>
+      <td class="col-title"><a href="https://arxiv.org/abs/2612.41143" target="_blank" rel="noopener">Good Readers Can Be Poor Writers: KV Cache Reuse in Looped Language Models</a></td>
+      <td class="col-authors">M. Li &amp; X. Li</td>
+      <td class="col-finding">Two cache policies reversed rank when each had to write its own memory.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-llm"></span>LLM-Memory</td>
+      <td class="col-title"><a href="https://arxiv.org/abs/2612.38319" target="_blank" rel="noopener">Context-induced functional states configure flexible computation in large language models</a></td>
+      <td class="col-authors">Xu et al. (Qiu)</td>
+      <td class="col-finding">Changing a model’s intermediate representation redirected the same question toward a different task.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-llm"></span>LLM-Memory</td>
+      <td class="col-title"><a href="https://arxiv.org/abs/2612.38888" target="_blank" rel="noopener">Did Your LLM Really Forget? Measuring Factual Recall During LLM Post-Training</a></td>
+      <td class="col-authors">De Min et al. (Asano)</td>
+      <td class="col-finding">Stable average accuracy concealed large changes in which facts a language model recalled.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-llm"></span>LLM-Memory</td>
+      <td class="col-title"><a href="https://arxiv.org/abs/2612.36559" target="_blank" rel="noopener">Who Modulates Verbatim Memorization? Identifying One Single Neuron to Reduce It yet Preserve LLM Capability</a></td>
+      <td class="col-authors">Zhang et al. (Huang)</td>
+      <td class="col-finding">Intervening on one feedforward neuron per model reduced verbatim reproduction by over 70%.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-llm"></span>LLM-Memory</td>
+      <td class="col-title"><a href="https://arxiv.org/abs/2612.39602" target="_blank" rel="noopener">Less Precision, Less Forgetting: How Weight Precision Shapes Skill Retention During LLM Fine-Tuning</a></td>
+      <td class="col-authors">Nahum &amp; Maalouf</td>
+      <td class="col-finding">Storage precision changed how much a model forgot even with arithmetic precision held fixed.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-llm"></span>LLM-Memory</td>
+      <td class="col-title"><a href="https://arxiv.org/abs/2612.40958" target="_blank" rel="noopener">CoLES: A Continual Learning Evaluation Suite for Forgetting and Plasticity in LLM Post-Training</a></td>
+      <td class="col-authors">Mi et al. (Liu)</td>
+      <td class="col-finding">Changes in answer format could mask retained skills during sequential training.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-llm"></span>LLM-Memory</td>
+      <td class="col-title"><a href="https://arxiv.org/abs/2612.39713" target="_blank" rel="noopener">The Geometry of Forgetting Depends on the Optimizer: Effective Interference Spectra in Multimodal LLM Post-Training</a></td>
+      <td class="col-authors">Ho &amp; Zheng</td>
+      <td class="col-finding">An optimizer could reduce changes in output probabilities without consistently preserving correct answers.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-llm"></span>LLM-Memory</td>
+      <td class="col-title"><a href="https://arxiv.org/abs/2612.34986" target="_blank" rel="noopener">Rashomon Recall: What Makes a Memory System Win, Architecture or Benchmark?</a></td>
+      <td class="col-authors">Sonar</td>
+      <td class="col-finding">Whether questions asked about the user or the assistant helped determine which conversational memory system won.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-llm"></span>LLM-Memory</td>
+      <td class="col-title"><a href="https://arxiv.org/abs/2612.40094" target="_blank" rel="noopener">What Matters Under a Token Budget? An Empirical Study of Conversational Memory Retrieval</a></td>
+      <td class="col-authors">Koneru et al. (Radhakrishnan)</td>
+      <td class="col-finding">Reranking retrieved messages helped most clearly when only 512 tokens could reach the answering model.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-schema"></span>Schema-Episodic</td>
+      <td class="col-title"><a href="https://doi.org/10.7554/elife.107162.4" target="_blank" rel="noopener">Neural representations supporting reuse of abstract structural knowledge in humans</a></td>
+      <td class="col-authors">Luettgau et al. (Dolan)</td>
+      <td class="col-finding">Stimuli with the same structural role became more neurally similar when people could reuse a learned sequence structure.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-schema"></span>Schema-Episodic</td>
+      <td class="col-title"><a href="https://www.biorxiv.org/content/10.64898/2026.12.22.776030v1" target="_blank" rel="noopener">A generative neocortical-hippocampal network model of memory replay</a></td>
+      <td class="col-authors">Fontaine &amp; Alexandre</td>
+      <td class="col-finding">In a replay model, CA1 learned enough shared structure to generate new patterns while sparse CA3 codes preserved individual experiences.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-schema"></span>Schema-Episodic</td>
+      <td class="col-title"><a href="https://doi.org/10.1016/j.neuron.2026.11.021" target="_blank" rel="noopener">Grid cells emerge from predictive coding with local synaptic plasticity</a></td>
+      <td class="col-authors">Tang et al. (Bogacz)</td>
+      <td class="col-finding">Grid-like activity emerged in stages as a network learned to update position from movement.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-schema"></span>Schema-Episodic</td>
+      <td class="col-title"><a href="https://doi.org/10.1038/s41467-026-81288-9" target="_blank" rel="noopener">VIP interneurons control hippocampal place cell remapping through transient disinhibition in novel environments</a></td>
+      <td class="col-authors">Neubrandt et al. (Vervaeke)</td>
+      <td class="col-finding">Both increasing and decreasing the activity of a hippocampal interneuron population impaired reward seeking in novel environments.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-schema"></span>Schema-Episodic</td>
+      <td class="col-title"><a href="https://www.biorxiv.org/content/10.64898/2026.12.22.775802v1" target="_blank" rel="noopener">A network model of hippocampal cognitive map formation, stability and drift by regulation of OLM interneurons</a></td>
+      <td class="col-authors">Gao</td>
+      <td class="col-finding">A CA1 model separated the formation and stabilization of place fields from their later drift.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-schema"></span>Schema-Episodic</td>
+      <td class="col-title"><a href="https://doi.org/10.1177/09567976261508789" target="_blank" rel="noopener">Humans adaptively delay planning using cognitive maps</a></td>
+      <td class="col-authors">Sharp &amp; Eldar</td>
+      <td class="col-finding">People learned to postpone planning at points where the available actions were equally useful.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-schema"></span>Schema-Episodic</td>
+      <td class="col-title"><a href="https://www.biorxiv.org/content/10.64898/2026.12.19.775469v1" target="_blank" rel="noopener">Odometry-based navigation dynamically reshapes entorhinal coding</a></td>
+      <td class="col-authors">Capitano et al. (Jacob)</td>
+      <td class="col-finding">Entorhinal neurons signaled learned distances most strongly when rats had to estimate how far to travel.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-schema"></span>Schema-Episodic</td>
+      <td class="col-title"><a href="https://www.biorxiv.org/content/10.64898/2026.12.19.775480v1" target="_blank" rel="noopener">Return to Childhood Memories? Hippocampal-vmPFC Reorganization Accompanies the Loss of Autobiographical Memory Recency in Alzheimer&#x27;s Disease</a></td>
+      <td class="col-authors">Taube et al. (McCormick)</td>
+      <td class="col-finding">The usual advantage for recent autobiographical memories was absent in an early Alzheimer’s group.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-kv"></span>KV-Networks</td>
+      <td class="col-title"><a href="https://doi.org/10.1016/j.cognition.2026.106817" target="_blank" rel="noopener">Gaze spontaneously partitions visual space during non-spatial memory search</a></td>
+      <td class="col-authors">Viganò et al. (Bottini)</td>
+      <td class="col-finding">In darkness, people shifted their gaze to different parts of empty space when switching between word lists.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-kv"></span>KV-Networks</td>
+      <td class="col-title"><a href="https://arxiv.org/abs/2612.38664" target="_blank" rel="noopener">Pay at the Event: Event-Conditioned Recurrent State Tracking and Associative Recall</a></td>
+      <td class="col-authors">Lee et al. (Yang)</td>
+      <td class="col-finding">With 16 stored pairs, a fixed-size associative memory maintained over 99% query accuracy as sequence length increased eightfold.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-kv"></span>KV-Networks</td>
+      <td class="col-title"><a href="https://arxiv.org/abs/2612.28909" target="_blank" rel="noopener">EnergyGradMem: Learning an Energy Function for Test-Time Memory Writing</a></td>
+      <td class="col-authors">Kairov et al. (Kuratov)</td>
+      <td class="col-finding">With 64 key–value pairs, a model could retrieve most individual values yet fail to recover a single complete set.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-kv"></span>KV-Networks</td>
+      <td class="col-title"><a href="https://doi.org/10.1016/j.actpsy.2026.108333" target="_blank" rel="noopener">Spatial-changing irrelevant speech in visuo-spatial and visuo-verbal serial recall</a></td>
+      <td class="col-authors">Ermert et al. (Fels)</td>
+      <td class="col-finding">Changing the spoken letters impaired verbal serial recall, while moving the sound source produced no reliable extra cost.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-kv"></span>KV-Networks</td>
+      <td class="col-title"><a href="https://www.psyarxiv.org/preprint/wuc9z/v1" target="_blank" rel="noopener">Content rather than modality dictates the format of working memory storage</a></td>
+      <td class="col-authors">Yuan &amp; Gayet</td>
+      <td class="col-finding">Interference during retention followed whether people remembered a sequence or a spatial pattern, regardless of how they received it.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-kv"></span>KV-Networks</td>
+      <td class="col-title"><a href="https://doi.org/10.1371/journal.pcbi.1014545" target="_blank" rel="noopener">Learning complex temporal dependencies via local synaptic plasticity</a></td>
+      <td class="col-authors">Ng-Kee-Kwong et al. (Bogacz)</td>
+      <td class="col-finding">Local learning rules captured short histories, and hierarchical recurrence made the learned responses more resistant to distraction.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-er"></span>Encoding-Retrieval</td>
+      <td class="col-title"><a href="https://doi.org/10.1016/j.neuroimage.2026.122411" target="_blank" rel="noopener">A shift from active inhibition to selective rehearsal: Neural mechanisms of directed forgetting in older adults</a></td>
+      <td class="col-authors">Pan &amp; Li</td>
+      <td class="col-finding">Older adults showed early enhancement of items they intended to keep, with no detectable suppression of items they later forgot.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-er"></span>Encoding-Retrieval</td>
+      <td class="col-title"><a href="https://doi.org/10.21203/rs.3.rs-12069492/v1" target="_blank" rel="noopener">Targeted Memory Reactivation During a Nap Improves Response Speed in a Motor Sequence Task</a></td>
+      <td class="col-authors">Wang &amp; Luo</td>
+      <td class="col-finding">After a nap, cueing a motor sequence sped correct responses by an additional 16 ms without a detectable increase in anticipation.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-er"></span>Encoding-Retrieval</td>
+      <td class="col-title"><a href="https://www.biorxiv.org/content/10.64898/2026.12.21.775782v1" target="_blank" rel="noopener">Synaptic depotentiation underlies a form of memory decay</a></td>
+      <td class="col-authors">Moreno et al. (Nabavi)</td>
+      <td class="col-finding">Restoring synaptic strength also restored an aversive memory that had faded in mice.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-er"></span>Encoding-Retrieval</td>
+      <td class="col-title"><a href="https://www.psyarxiv.org/preprint/tcemv/v1" target="_blank" rel="noopener">Does retrieval practice reduce the detrimental effects of test anxiety on memory?</a></td>
+      <td class="col-authors">Mihaylova et al. (Rothen)</td>
+      <td class="col-finding">Retrieval practice improved recall after a week, but the attempted anxiety manipulation was inconclusive.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-er"></span>Encoding-Retrieval</td>
+      <td class="col-title"><a href="https://www.biorxiv.org/content/10.64898/2026.12.10.773146v1" target="_blank" rel="noopener">Sleep spindles organise transient high-entropy cortical states that support human memory consolidation</a></td>
+      <td class="col-authors">Chatburn et al. (Cross)</td>
+      <td class="col-finding">Changes in the EEG background after sleep spindles predicted later associative memory.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-er"></span>Encoding-Retrieval</td>
+      <td class="col-title"><a href="https://doi.org/10.1037/xge0002039" target="_blank" rel="noopener">Competition for guidance of attention by long-term memory and working memory: Implications for template maintenance, implementation, and combination</a></td>
+      <td class="col-authors">Hollingworth &amp; Kershner</td>
+      <td class="col-finding">A color held in working memory usually attracted the first fixation even when a learned color perfectly predicted the target.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-er"></span>Encoding-Retrieval</td>
+      <td class="col-title"><a href="https://doi.org/10.1037/xge0002040" target="_blank" rel="noopener">Long-term memory for visual search targets is virtually perfect</a></td>
+      <td class="col-authors">Marx et al. (Woodman)</td>
+      <td class="col-finding">People later recognized search targets at nearly ceiling accuracy, even when they had only prepared to search.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-er"></span>Encoding-Retrieval</td>
+      <td class="col-title"><a href="https://doi.org/10.1016/j.biopsycho.2026.109450" target="_blank" rel="noopener">Unlocking Memory&#x27;s Navigational Code: Decoding Spatiotemporal Representations of Navigational Affordances Underlying Episodic Memory</a></td>
+      <td class="col-authors">Ouyang et al. (Hao)</td>
+      <td class="col-finding">EEG distinguished scenes with doorways from scenes with paintings during two later intervals of cued recognition.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-cross"></span>Cross-cutting</td>
+      <td class="col-title"><a href="https://doi.org/10.1371/journal.pcbi.1015030" target="_blank" rel="noopener">Low-dimensional prefrontal representations of objects during working memory</a></td>
+      <td class="col-authors">Sakelliadou et al. (Miller)</td>
+      <td class="col-finding">Prefrontal activity distinguished 40 remembered objects using only three to six effective dimensions.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-cross"></span>Cross-cutting</td>
+      <td class="col-title"><a href="https://doi.org/10.1038/s42003-026-11663-1" target="_blank" rel="noopener">Cell-class-specific coding of task-relevant information in prefrontal cortex during working memory</a></td>
+      <td class="col-authors">Asadi et al. (Daliri)</td>
+      <td class="col-finding">Prefrontal neurons active during a memory delay carried stronger information about whether the probe matched the sample.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-cross"></span>Cross-cutting</td>
+      <td class="col-title"><a href="https://www.psyarxiv.org/preprint/phdfu/v1" target="_blank" rel="noopener">Narrative Engagement as Audience-Story Alignment Tracked by Gaze Coupling</a></td>
+      <td class="col-authors">Gong et al. (Lueck)</td>
+      <td class="col-finding">Viewers whose eyes moved together also showed synchronized default network activity in two film-viewing datasets.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-cross"></span>Cross-cutting</td>
+      <td class="col-title"><a href="https://doi.org/10.1038/s41467-026-80672-9" target="_blank" rel="noopener">Human gaze-based attention during natural reading enhances language model-brain alignment of sentence-level semantic representations</a></td>
+      <td class="col-authors">Zhou et al. (Bi)</td>
+      <td class="col-finding">Weighting words by gaze improved how well language-model representations predicted brain responses during reading.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-cross"></span>Cross-cutting</td>
+      <td class="col-title"><a href="https://doi.org/10.1038/s41467-026-80528-2" target="_blank" rel="noopener">A network target for verbal episodic memory dysfunction derived from brain lesions and stimulation sites</a></td>
+      <td class="col-authors">Howard et al. (Fox)</td>
+      <td class="col-finding">Lesion and stimulation sites associated with verbal episodic memory converged on a network that predicted outcomes in held-out datasets.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-cross"></span>Cross-cutting</td>
+      <td class="col-title"><a href="https://www.psyarxiv.org/preprint/kn256/v1" target="_blank" rel="noopener">Vividness shapes the impact of episodic simulation on learning and plausibility estimates</a></td>
+      <td class="col-authors">Benoit et al. (Dabas)</td>
+      <td class="col-finding">Imagined encounters changed preferences most when people reported vivid experiences.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-cross"></span>Cross-cutting</td>
+      <td class="col-title"><a href="https://arxiv.org/abs/2612.38506" target="_blank" rel="noopener">How Models Memorize vs. Generalize: Intervening via Features and Labels</a></td>
+      <td class="col-authors">Singhal &amp; Kim</td>
+      <td class="col-finding">Fitting individual labels could increase the use of a feature on new examples.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-cross"></span>Cross-cutting</td>
+      <td class="col-title"><a href="https://doi.org/10.1016/j.biosystems.2026.106051" target="_blank" rel="noopener">Memory as maintained coupling: a Kuramoto model formalization of synchronization dynamics and developmental pruning in neural systems</a></td>
+      <td class="col-authors">Alvarado et al. (González-Paz)</td>
+      <td class="col-finding">Adaptive coupling between simulated oscillators sustained both synchronization and cued recall after stimulation ended.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-cross"></span>Cross-cutting</td>
+      <td class="col-title"><a href="https://doi.org/10.21203/rs.3.rs-11600650/v1" target="_blank" rel="noopener">Persistent Cognitive Dynamics through Reentrant Neural Computation</a></td>
+      <td class="col-authors">Chae</td>
+      <td class="col-finding">A recurrent model retained information over longer spans when training required feedback over larger distances.</td>
+    </tr>
+    <tr>
+      <td class="col-tag"><span class="tag-dot dot-peri"></span>Peripheral</td>
+      <td class="col-title"><a href="https://doi.org/10.1016/j.concog.2026.104181" target="_blank" rel="noopener">Searching for the roots of highly superior autobiographic memory: An investigation of self-prioritization effects</a></td>
+      <td class="col-authors">Atzeni et al. (Galfano)</td>
+      <td class="col-finding">People with exceptional autobiographical memory matched self-related labels faster but showed no clear difference in holding attention.</td>
+    </tr>
+  </tbody>
+</table></div>
+<div class="section" id="llm">
+  <h2 class="section-header tag-llm">LLM-Memory</h2>
+  <div class="paper">
+    <div class="paper-title"><a href="https://arxiv.org/abs/2612.41143" target="_blank" rel="noopener">Good Readers Can Be Poor Writers: KV Cache Reuse in Looped Language Models</a></div>
+    <div class="paper-meta">M. Li &amp; X. Li · CUHK Shenzhen · arXiv preprint, 2026-12-24
+      <span class="tag tag-llm">LLM-Memory</span> <span class="tag tag-kv">KV-Networks</span> <a class="tag tag-code" href="https://github.com/ElementQi/looped-kv" target="_blank" rel="noopener">💻 code available</a>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> Looped transformers process a token repeatedly. The authors varied which pass supplied earlier tokens’ keys and values in Ouro and ARLoop. They tested how well each policy read a common cache and how well it performed when it also wrote the cache.</p>
+      <p><strong>Finding</strong> On 1,280 MMLU-Pro items, one policy led by 4.4 percentage points with Ouro’s original cache but trailed by 8.0 points with separate caches. Even a pass whose entries were discarded could change later writes through the hidden state.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://arxiv.org/abs/2612.38319" target="_blank" rel="noopener">Context-induced functional states configure flexible computation in large language models</a></div>
+    <div class="paper-meta">Xu et al. (Qiu) · Fudan · arXiv preprint, 2026-12-23
+      <span class="tag tag-llm">LLM-Memory</span> <span class="tag tag-cross">Cross-cutting</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The authors varied how much evidence a prompt supplied about the task. They isolated activity shared by different queries and variation specific to the query, then intervened on the model’s internal state.</p>
+      <p><strong>Finding</strong> The state became more consistent across prompts as task evidence accumulated. Altering the state changed how later layers processed an unchanged query and could redirect the answer. The intervention establishes a role for this state in the tested model.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://arxiv.org/abs/2612.38888" target="_blank" rel="noopener">Did Your LLM Really Forget? Measuring Factual Recall During LLM Post-Training</a></div>
+    <div class="paper-meta">De Min et al. (Asano) · University of Trento · arXiv preprint, 2026-12-23
+      <span class="tag tag-llm">LLM-Memory</span> <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The authors repeatedly sampled answers to the same factual questions at intermediate stages of post-training. They estimated the recall probability of each fact and compared apparent losses with those expected from sampling alone.</p>
+      <p><strong>Finding</strong> Recall probabilities rose and fell even when aggregate performance changed little. Sampling also explained a substantial fraction of facts that disappeared and reappeared. One failed response therefore provides weak evidence of persistent loss.</p>
+      <p><em>Abstract-only match. The abstract distinguishes fluctuations in factual recall from persistent forgetting.</em></p>
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://arxiv.org/abs/2612.36559" target="_blank" rel="noopener">Who Modulates Verbatim Memorization? Identifying One Single Neuron to Reduce It yet Preserve LLM Capability</a></div>
+    <div class="paper-meta">Zhang et al. (Huang) · Wuhan and Duke Kunshan · arXiv preprint, 2026-12-22
+      <span class="tag tag-llm">LLM-Memory</span> <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The authors screened feedforward neurons for effects on verbatim reproduction across datasets. They compared their intervention with one targeting attention and measured language prediction and repetitive generation.</p>
+      <p><strong>Finding</strong> Across five models, verbatim reproduction fell by over 70%. LAMBADA perplexity rose by 9.6% on average, compared with 37.9% for the attention intervention. This identifies a way to modulate output without showing that a single unit stores the reproduced text.</p>
+      <p><em>Abstract-only match. The abstract describes an intervention on a feedforward neuron.</em></p>
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://arxiv.org/abs/2612.39602" target="_blank" rel="noopener">Less Precision, Less Forgetting: How Weight Precision Shapes Skill Retention During LLM Fine-Tuning</a></div>
+    <div class="paper-meta">Nahum &amp; Maalouf · University of Haifa · arXiv preprint, 2026-12-23
+      <span class="tag tag-llm">LLM-Memory</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> During fine-tuning, the authors varied how precisely they stored weights, gradients and optimizer states. They measured new learning and retention of prior skills across learning rates and training algorithms.</p>
+      <p><strong>Finding</strong> Storing these quantities in bfloat16 reduced forgetting relative to float32 across the full supervised fine-tuning settings tested, by up to 16.3 points on average. Rounding may have prevented small updates from changing weights. The design changed several storage choices together.</p>
+      <p><em>Abstract-only match. The abstract identifies changes to weights during fine-tuning as a potential source of forgetting.</em></p>
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://arxiv.org/abs/2612.40958" target="_blank" rel="noopener">CoLES: A Continual Learning Evaluation Suite for Forgetting and Plasticity in LLM Post-Training</a></div>
+    <div class="paper-meta">Mi et al. (Liu) · University of Sydney · arXiv preprint, 2026-12-24
+      <span class="tag tag-llm">LLM-Memory</span> <span class="tag tag-cross">Cross-cutting</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The authors trained four models on six tasks with 520,000 training examples. They compared joint and sequential training and tested whether the models retained an earlier skill when a later task changed the expected output format.</p>
+      <p><strong>Finding</strong> Format errors made some preserved capabilities look lost. Sequential full fine-tuning exceeded joint training by 1.31 points on Qwen3-4B, while a shared low-rank adapter learned less and forgot more than full fine-tuning in these experiments.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://arxiv.org/abs/2612.39713" target="_blank" rel="noopener">The Geometry of Forgetting Depends on the Optimizer: Effective Interference Spectra in Multimodal LLM Post-Training</a></div>
+    <div class="paper-meta">Ho &amp; Zheng · Independent and Sun Yat-sen University · arXiv preprint, 2026-12-22
+      <span class="tag tag-llm">LLM-Memory</span> <span class="tag tag-cross">Cross-cutting</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The authors compared how updates in one modality altered predictions in another across four multimodal model backbones. They matched update size and compared shifts in output distributions with changes in discrete task performance.</p>
+      <p><strong>Finding</strong> One correction reduced distribution shifts by factors of 1.1–1.9 without consistent gains on discrete outcomes. A correction using parameter sensitivity improved 27 of 36 discrete comparisons against a shuffled control. The two measures of interference can favor different updates.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://arxiv.org/abs/2612.34986" target="_blank" rel="noopener">Rashomon Recall: What Makes a Memory System Win, Architecture or Benchmark?</a></div>
+    <div class="paper-meta">Sonar · Thakur College of Engineering and Technology · arXiv preprint, 2026-12-21
+      <span class="tag tag-llm">LLM-Memory</span> <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The author tested five systems across 19 conversation histories and three public benchmarks. With the same 2,000-token budget, the study measured whether supporting messages reached the prompt separately from whether the model answered correctly.</p>
+      <p><strong>Finding</strong> Date-aware vector search led by 11.1 points on LongMemEval but trailed by 17.4 on six real chat histories. Short user questions often displaced the assistant’s longer replies. On questions about replies, the competing system led by 18.5 points.</p>
+      <p><em>Abstract-only match. The abstract isolates how retrieval depends on who supplied the information.</em></p>
+    </div>
+    <div class="flag">⚠ The real-chat comparison involved only six people.</div>
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://arxiv.org/abs/2612.40094" target="_blank" rel="noopener">What Matters Under a Token Budget? An Empirical Study of Conversational Memory Retrieval</a></div>
+    <div class="paper-meta">Koneru et al. (Radhakrishnan) · Accenture · arXiv preprint, 2026-12-24
+      <span class="tag tag-llm">LLM-Memory</span> <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The authors separated finding candidate messages, selecting evidence and answering questions on LongMemEval and LoCoMo. They compared the original search ranking with a model that rescored each candidate against the question.</p>
+      <p><strong>Finding</strong> At 512 tokens, reranking improved accuracy by 22.6 percentage points on LongMemEval and 11.0 on LoCoMo. At larger budgets, evidence coverage improved more consistently than answer accuracy. Additional supervised training showed no clear advantage over the original reranker.</p>
+      <p><em>Abstract-only match. The abstract tests when retrieved messages reach the answering model.</em></p>
+    </div>
+
+  </div>
+<a href="#top">Back to summary</a>
+</div>
+<div class="section" id="schema">
+  <h2 class="section-header tag-schema">Schema-Episodic</h2>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.7554/elife.107162.4" target="_blank" rel="noopener">Neural representations supporting reuse of abstract structural knowledge in humans</a></div>
+    <div class="paper-meta">Luettgau et al. (Dolan) · Max Planck UCL Centre · eLife, 2026-12-21
+      <span class="tag tag-schema">Schema-Episodic</span> <span class="tag tag-cross">Cross-cutting</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> People learned sequences composed of simpler transition patterns while researchers recorded brain activity with magnetoencephalography. The authors tested whether a decoder could recognize a shared role across task phases with different sensory stimuli.</p>
+      <p><strong>Finding</strong> Prior exposure to the relevant structure improved decoding across contexts. People with stronger neural evidence for shared roles also reused the structure more successfully. The authors identify this individual-difference result as needing replication.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://www.biorxiv.org/content/10.64898/2026.12.22.776030v1" target="_blank" rel="noopener">A generative neocortical-hippocampal network model of memory replay</a></div>
+    <div class="paper-meta">Fontaine &amp; Alexandre · Inria Bordeaux · bioRxiv preprint, 2026-12-27
+      <span class="tag tag-schema">Schema-Episodic</span> <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The authors linked a hippocampal network to a cortical model that learns by predicting its inputs. They compared how well two hippocampal subfields stored specific experiences and generated patterns that generalized across them.</p>
+      <p><strong>Finding</strong> The model’s sparse CA3 representations supported rapid storage but generalized poorly. CA1 gradually acquired regularities shared by different experiences and generated new combinations. The simulation leaves the biological origin of generative replay open.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.1016/j.neuron.2026.11.021" target="_blank" rel="noopener">Grid cells emerge from predictive coding with local synaptic plasticity</a></div>
+    <div class="paper-meta">Tang et al. (Bogacz) · Oxford · Neuron, 2026-12-22
+      <span class="tag tag-schema">Schema-Episodic</span> <span class="tag tag-cross">Cross-cutting</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> A recurrent model predicted its changing location and adjusted connections using local activity. The authors tracked individual units during learning and tested transfer to a trapezoidal environment.</p>
+      <p><strong>Finding</strong> Units first responded at several scattered positions. Those responses gradually formed hexagonal grids, and prior learning amplified distortions after transfer. Distinct grid scales emerged when groups of units had separate recurrent connections and different update dynamics.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.1038/s41467-026-81288-9" target="_blank" rel="noopener">VIP interneurons control hippocampal place cell remapping through transient disinhibition in novel environments</a></div>
+    <div class="paper-meta">Neubrandt et al. (Vervaeke) · University of Oslo · Nature Communications, 2026-12-21
+      <span class="tag tag-schema">Schema-Episodic</span> <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The authors monitored hippocampal cells in mice navigating virtual environments. They increased or suppressed activity in interneurons expressing vasoactive intestinal peptide (VIP) and measured how quickly place cells reorganized.</p>
+      <p><strong>Finding</strong> VIP activity briefly increased in novel environments, and the interventions changed the speed of map formation. Suppression reduced the usual backward shift in place fields. The behavioral deficit at both extremes suggests that successful learning depends on the balance of inhibition.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://www.biorxiv.org/content/10.64898/2026.12.22.775802v1" target="_blank" rel="noopener">A network model of hippocampal cognitive map formation, stability and drift by regulation of OLM interneurons</a></div>
+    <div class="paper-meta">Gao · Institute of Theoretical Physics, CAS · bioRxiv preprint, 2026-12-27
+      <span class="tag tag-schema">Schema-Episodic</span> <span class="tag tag-cross">Cross-cutting</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The model allowed one class of interneurons to suppress another during exploration. The author also let inhibitory connections strengthen with experience and varied how easily individual pyramidal cells fired.</p>
+      <p><strong>Finding</strong> Temporary release from inhibition let new place fields form. Stronger inhibition then stabilized them by suppressing further teaching signals. Fluctuating excitability reproduced gradual changes in field location within familiar environments.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.1177/09567976261508789" target="_blank" rel="noopener">Humans adaptively delay planning using cognitive maps</a></div>
+    <div class="paper-meta">Sharp &amp; Eldar · Bar-Ilan and Hebrew University · Psychological Science, 2026-12-22
+      <span class="tag tag-schema">Schema-Episodic</span> <span class="tag tag-cross">Cross-cutting</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> In two preregistered online studies, adults pursued instructed goals through a sequence of decisions. At some points, all actions gave the same chance of reaching the goal. The authors modeled how participants learned when to plan.</p>
+      <p><strong>Finding</strong> Participants increasingly delayed planning when it could not improve the immediate choice. A model that searched the learned task structure accounted for this timing by identifying where delaying control was valuable.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://www.biorxiv.org/content/10.64898/2026.12.19.775469v1" target="_blank" rel="noopener">Odometry-based navigation dynamically reshapes entorhinal coding</a></div>
+    <div class="paper-meta">Capitano et al. (Jacob) · Aix-Marseille and CNRS · bioRxiv preprint, 2026-12-22
+      <span class="tag tag-schema">Schema-Episodic</span> <span class="tag tag-kv">KV-Networks</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> Rats traveled 30, 60 or 90 cm on a track, using a tactile cue or self-motion alone, then returned for reward. The authors recorded spikes and local field potentials during both legs.</p>
+      <p><strong>Finding</strong> Grid cells and cells with no open-field spatial tuning both developed firing fields near the learned distances, even without the cue. Distance-related firing weakened on the return, when the same track no longer required the same distance judgment.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://www.biorxiv.org/content/10.64898/2026.12.19.775480v1" target="_blank" rel="noopener">Return to Childhood Memories? Hippocampal-vmPFC Reorganization Accompanies the Loss of Autobiographical Memory Recency in Alzheimer&#x27;s Disease</a></div>
+    <div class="paper-meta">Taube et al. (McCormick) · University of Bonn · bioRxiv preprint, 2026-12-22
+      <span class="tag tag-schema">Schema-Episodic</span> <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> Twenty people on the early Alzheimer’s spectrum and 25 healthy older adults recalled personal experiences from different life periods in two tasks. The study combined these reports with 7-tesla functional MRI and structural imaging.</p>
+      <p><strong>Finding</strong> Group differences were largest for recent experiences. In controls, anterior hippocampal and medial prefrontal regions favored recent memories and posterior regions favored remote memories. This organization was less evident in the Alzheimer’s group.</p>
+
+    </div>
+    <div class="flag">⚠ The cross-sectional comparison cannot establish how memory organization changes within individuals.</div>
+  </div>
+<a href="#top">Back to summary</a>
+</div>
+<div class="section" id="kv">
+  <h2 class="section-header tag-kv">KV-Networks</h2>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.1016/j.cognition.2026.106817" target="_blank" rel="noopener">Gaze spontaneously partitions visual space during non-spatial memory search</a></div>
+    <div class="paper-meta">Viganò et al. (Bottini) · NeuroSpin and Paris-Saclay · Cognition, 2026-12-26
+      <span class="tag tag-kv">KV-Networks</span> <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> Across three eye-tracking experiments, participants recalled words from two sets without any visible targets. Some learned the words entirely by ear. The authors tested whether gaze coordinates revealed the set being searched.</p>
+      <p><strong>Finding</strong> Gaze separated the sets at the moment of switching, with a stronger influence of list membership than semantic category. Intrusions from the competing list coincided with looks toward its associated region. People who separated the lists more strongly recalled more words, although the study cannot establish that looking helped recall.</p>
+      <p><em>Abstract-only match. The abstract identifies switching between two learned word lists.</em></p>
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://arxiv.org/abs/2612.38664" target="_blank" rel="noopener">Pay at the Event: Event-Conditioned Recurrent State Tracking and Associative Recall</a></div>
+    <div class="paper-meta">Lee et al. (Yang) · Stony Brook · arXiv preprint, 2026-12-23
+      <span class="tag tag-kv">KV-Networks</span> <span class="tag tag-cross">Cross-cutting</span> <a class="tag tag-code" href="https://github.com/Brain-Inspired-Computing-Lab/FLINT-EGAM" target="_blank" rel="noopener">💻 code available</a>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The model separates updates to a running state from writes to memory slots addressed by binary keys. The authors varied the number of associations and the sequence length separately, then combined state tracking with recall.</p>
+      <p><strong>Finding</strong> On the synthetic recall task with 16 pairs, query accuracy stayed between 99.8% and 99.9% from 256 to 2,048 tokens. When the model also learned when to track and store events, accuracy at 512 tokens ranged from 96.9% to 99.2% for keys written once.</p>
+      <p><em>Abstract-only match. The abstract identifies the fixed-size associative memory.</em></p>
+    </div>
+    <div class="flag">⚠ The length test kept the number of stored pairs fixed. It gives limited evidence about interference when the same key is reused.</div>
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://arxiv.org/abs/2612.28909" target="_blank" rel="noopener">EnergyGradMem: Learning an Energy Function for Test-Time Memory Writing</a></div>
+    <div class="paper-meta">Kairov et al. (Kuratov) · Cognitive AI Systems Lab and MIRAI · arXiv preprint, 2026-12-17 [backfill]
+      <span class="tag tag-kv">KV-Networks</span> <span class="tag tag-cross">Cross-cutting</span>
+    </div>
+    <div class="paper-body">
+      <p><em>Recovered from the December 20 search after removal of the report size target.</em></p><p><strong>Approach</strong> The authors trained a model to write a compact memory by minimizing a learned objective while keeping model weights fixed. They queried each key once and compared individual answers with exact recovery of every answer in the set.</p>
+      <p><strong>Finding</strong> At 64 pairs, the single-update model reached 73.6% token accuracy and 0% exact-set recovery. Five updates raised these to 99.0% and 55.2%, respectively. The authors also improved recall by varying update counts and step sizes during training.</p>
+      <p><em>Abstract-only match. The abstract specifies a multi-query test of key–value recall.</em></p>
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.1016/j.actpsy.2026.108333" target="_blank" rel="noopener">Spatial-changing irrelevant speech in visuo-spatial and visuo-verbal serial recall</a></div>
+    <div class="paper-meta">Ermert et al. (Fels) · RWTH Aachen · Acta Psychologica, 2026-12-23
+      <span class="tag tag-kv">KV-Networks</span> <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> Thirty adults recalled visual sequences of verbal items or spatial locations. Background letters either repeated or varied, and they came from one fixed speaker or shifted among seven locations. A silent condition provided a baseline.</p>
+      <p><strong>Finding</strong> Changing letters disrupted verbal recall relative to both silence and repeated speech. Changing speaker location added no reliable impairment. None of the sound conditions significantly altered spatial recall in this sample.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://www.psyarxiv.org/preprint/wuc9z/v1" target="_blank" rel="noopener">Content rather than modality dictates the format of working memory storage</a></div>
+    <div class="paper-meta">Yuan &amp; Gayet · Utrecht · PsyArXiv preprint, 2026-12-23
+      <span class="tag tag-kv">KV-Networks</span> <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> In a preregistered experiment, participants heard or saw temporal sequences and spatial patterns, then reproduced them with a mouse. During the delay they repeated words aloud, tracked moving dots with their eyes or ignored both.</p>
+      <p><strong>Finding</strong> Auditory presentation helped temporal reproduction and visual presentation helped spatial reproduction. During retention, interference depended on the content being remembered. For example, repeating words impaired temporal memory even for visually presented sequences.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.1371/journal.pcbi.1014545" target="_blank" rel="noopener">Learning complex temporal dependencies via local synaptic plasticity</a></div>
+    <div class="paper-meta">Ng-Kee-Kwong et al. (Bogacz) · Oxford · PLOS Computational Biology, 2026-12-22
+      <span class="tag tag-kv">KV-Networks</span> <span class="tag tag-cross">Cross-cutting</span> <a class="tag tag-code" href="https://github.com/jngkeekwong/bioplausible_temporal_learning_2026" target="_blank" rel="noopener">💻 code available</a>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The authors derived the updates in a recurrent network that learns by predicting its next state. They compared those updates with backpropagation through time and tested tasks with longer dependencies and distracting inputs.</p>
+      <p><strong>Finding</strong> The basic update had the same structure as propagating an error back one time step. Recurrent dynamics preserved short histories, and adding a hierarchy improved resistance to strong distractors. Traces of recent synaptic activity let the model learn tasks requiring a longer context.</p>
+      <p><em>Abstract-only match. The abstract identifies the role of temporal context in recurrent learning.</em></p>
+    </div>
+
+  </div>
+<a href="#top">Back to summary</a>
+</div>
+<div class="section" id="er">
+  <h2 class="section-header tag-er">Encoding-Retrieval</h2>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.1016/j.neuroimage.2026.122411" target="_blank" rel="noopener">A shift from active inhibition to selective rehearsal: Neural mechanisms of directed forgetting in older adults</a></div>
+    <div class="paper-meta">Pan &amp; Li · Jiangxi Normal University · NeuroImage, 2026-12-26
+      <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> Older adults received remember or forget cues during a controlled EEG task. The authors compared item-specific activity across cues separately for items later recognized and items later forgotten.</p>
+      <p><strong>Finding</strong> Recognition was lower after forget cues. Among recognized items, the neural pattern for a specific item strengthened 100–300 ms after a remember cue. Among forgotten items, the analysis found no corresponding decrease after forget cues.</p>
+      <p><em>Abstract-only match. The abstract describes a test of selective rehearsal using EEG pattern similarity.</em></p>
+    </div>
+    <div class="flag">⚠ The contrasts condition on later memory. They cannot establish that selective rehearsal caused the behavioral difference.</div>
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.21203/rs.3.rs-12069492/v1" target="_blank" rel="noopener">Targeted Memory Reactivation During a Nap Improves Response Speed in a Motor Sequence Task</a></div>
+    <div class="paper-meta">Wang &amp; Luo · Beijing Sport University · Research Square preprint, 2026-12-24
+      <span class="tag tag-er">Encoding-Retrieval</span> <span class="tag tag-cross">Cross-cutting</span> <a class="tag tag-avail" href="https://doi.org/10.5281/zenodo.24887364" target="_blank" rel="noopener">🗂 data available</a>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> Thirty-four participants learned two 12-key sequences paired with different tones. During non-REM sleep, the researchers played one sequence of tones. The tests allowed responses before or after each target appeared.</p>
+      <p><strong>Finding</strong> For correct first responses after target onset, the cued sequence improved by 16.12 ms more than the uncued sequence (95% CI 6.35–25.90 ms). The sequences showed no reliable difference in gains in accuracy or correct anticipatory responses. Changes in average delta and sigma power did not reliably predict the speed benefit.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://www.biorxiv.org/content/10.64898/2026.12.21.775782v1" target="_blank" rel="noopener">Synaptic depotentiation underlies a form of memory decay</a></div>
+    <div class="paper-meta">Moreno et al. (Nabavi) · Aarhus University · bioRxiv preprint, 2026-12-22
+      <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The authors tracked connections from the thalamus to the amygdala during learning and after the conditioned response declined. They then induced long-term potentiation and measured both behavior and local network activity.</p>
+      <p><strong>Finding</strong> The connections strengthened with learning and weakened as memory decayed. Potentiation restored synaptic strength and the behavioral response, with gamma activity following the same pattern. The finding concerns one form of cued aversive memory.</p>
+      <p><em>Abstract-only match. The abstract identifies the synaptic manipulation used to restore a learned response.</em></p>
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://www.psyarxiv.org/preprint/tcemv/v1" target="_blank" rel="noopener">Does retrieval practice reduce the detrimental effects of test anxiety on memory?</a></div>
+    <div class="paper-meta">Mihaylova et al. (Rothen) · Vinzenz Pallotti University and UniDistance Suisse · PsyArXiv preprint, 2026-12-23
+      <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> Each participant studied one text through retrieval practice and another by rereading. Before the delayed test, participants received either evaluative or neutral instructions. Testing took place online or in a laboratory.</p>
+      <p><strong>Finding</strong> Retrieval practice helped in both settings and under both kinds of instructions. Evaluative instructions did not reliably raise state anxiety, leaving open whether retrieval practice protects memory from anxiety.</p>
+
+    </div>
+    <div class="flag">⚠ The manipulation check limits the claim about anxiety.</div>
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://www.biorxiv.org/content/10.64898/2026.12.10.773146v1" target="_blank" rel="noopener">Sleep spindles organise transient high-entropy cortical states that support human memory consolidation</a></div>
+    <div class="paper-meta">Chatburn et al. (Cross) · Adelaide University · bioRxiv preprint, 2026-12-14 [backfill]
+      <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><em>Recovered from the December 20 search after removal of the report size target.</em></p><p><strong>Approach</strong> Twenty-six participants completed recognition tests before and after a two-hour afternoon nap. During stage 2 sleep, the authors measured the nonrhythmic EEG background immediately before, during and after spindles.</p>
+      <p><strong>Finding</strong> After spindles, the background signal shifted in a direction associated with greater excitability and more variable activity. This shift predicted recognition outcomes and electrical responses associated with recollection. These associations leave the causal role of spindles unresolved.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.1037/xge0002039" target="_blank" rel="noopener">Competition for guidance of attention by long-term memory and working memory: Implications for template maintenance, implementation, and combination</a></div>
+    <div class="paper-meta">Hollingworth &amp; Kershner · Iowa and Neumann University · Journal of Experimental Psychology: General, 2026-12-17 [backfill]
+      <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><em>Recovered from the December 20 search after removal of the report size target.</em></p><p><strong>Approach</strong> Across three experiments, one color reliably signaled a search target during training. Participants later held another color in working memory. The authors tested each cue alone and then placed them in competition.</p>
+      <p><strong>Finding</strong> The working-memory match attracted the first fixation on most competing trials. A concurrent memory load also weakened the learned cue when no object matched the newly memorized color. That result suggests a cost to using the learned cue beyond direct competition between objects.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.1037/xge0002040" target="_blank" rel="noopener">Long-term memory for visual search targets is virtually perfect</a></div>
+    <div class="paper-meta">Marx et al. (Woodman) · Vanderbilt · Journal of Experimental Psychology: General, 2026-12-17 [backfill]
+      <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><em>Recovered from the December 20 search after removal of the report size target.</em></p><p><strong>Approach</strong> Seventy young adults completed a visual search task followed by an unexpected recognition test. The experiments compared targets with distractors and with items from a change-detection task.</p>
+      <p><strong>Finding</strong> Recognition approached ceiling for search targets and stayed near chance for distractors. Preparing to search also produced near-ceiling recognition. The surprise test establishes durable encoding while leaving open which memory system controlled attention during the search.</p>
+      <p><em>Abstract-only match. The abstract links search preparation to subsequent recognition.</em></p>
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.1016/j.biopsycho.2026.109450" target="_blank" rel="noopener">Unlocking Memory&#x27;s Navigational Code: Decoding Spatiotemporal Representations of Navigational Affordances Underlying Episodic Memory</a></div>
+    <div class="paper-meta">Ouyang et al. (Hao) · Central China Normal University · Biological Psychology, 2026-12-18 [backfill]
+      <span class="tag tag-er">Encoding-Retrieval</span>
+    </div>
+    <div class="paper-body">
+      <p><em>Recovered from the December 20 search after removal of the report size target.</em></p><p><strong>Approach</strong> Participants studied rooms containing two objects and either a doorway, a painting or a closed wall. They later used one object to recognize the scene. The authors decoded scene properties from EEG patterns at both stages.</p>
+      <p><strong>Finding</strong> During study, early differences at 140–400 ms separated rooms with either feature from closed rooms. During recognition, decoding distinguished doorways from paintings at 500–650 and 780–900 ms. The later differences are consistent with reconstructing possible paths through the room.</p>
+
+    </div>
+
+  </div>
+<a href="#top">Back to summary</a>
+</div>
+<div class="section" id="cross">
+  <h2 class="section-header tag-cross">Cross-cutting</h2>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.1371/journal.pcbi.1015030" target="_blank" rel="noopener">Low-dimensional prefrontal representations of objects during working memory</a></div>
+    <div class="paper-meta">Sakelliadou et al. (Miller) · MIT · PLOS Computational Biology, 2026-12-21
+      <span class="tag tag-cross">Cross-cutting</span> <a class="tag tag-avail" href="https://github.com/dgsakelliadou/object_wm_dataset" target="_blank" rel="noopener">🗂 data available</a> <a class="tag tag-code" href="https://github.com/dgsakelliadou/object_wm_dataset" target="_blank" rel="noopener">💻 code available</a>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The authors recorded prefrontal neurons in two macaques across 18 sessions of a delayed matching task. They estimated how many independent patterns captured object differences during presentation and retention and compared the result with models of visual input.</p>
+      <p><strong>Finding</strong> Three to six dimensions captured the object representations at both stages. Estimates were about sevenfold lower than in models of inferotemporal inputs. Sampling controls argued against the number of objects or neurons setting the observed limit.</p>
+
+    </div>
+    <div class="flag">⚠ The comparison used models of visual inputs. The study did not record those inputs directly.</div>
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.1038/s42003-026-11663-1" target="_blank" rel="noopener">Cell-class-specific coding of task-relevant information in prefrontal cortex during working memory</a></div>
+    <div class="paper-meta">Asadi et al. (Daliri) · Iran University of Science and Technology · Communications Biology, 2026-12-21
+      <span class="tag tag-cross">Cross-cutting</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> Two monkeys matched locations or shapes after a delay. The authors compared neurons with sustained or stimulus-selective delay activity against other neurons and used spike waveforms to estimate cell class.</p>
+      <p><strong>Finding</strong> The association between delay activity and match information was strongest among putative pyramidal neurons. Interneurons carried similar match information across the two groups. Differences between cell classes were modest for shapes and absent for locations.</p>
+
+    </div>
+    <div class="flag">⚠ Spike waveforms provide an indirect measure of cell class.</div>
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://www.psyarxiv.org/preprint/phdfu/v1" target="_blank" rel="noopener">Narrative Engagement as Audience-Story Alignment Tracked by Gaze Coupling</a></div>
+    <div class="paper-meta">Gong et al. (Lueck) · Texas A&amp;M and Michigan State · PsyArXiv preprint, 2026-12-24
+      <span class="tag tag-cross">Cross-cutting</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The authors measured how closely viewers’ gaze patterns aligned during a TV episode and movie trailers. They compared the gaze measure with engagement ratings and examined intersubject synchrony in two naturalistic fMRI datasets.</p>
+      <p><strong>Finding</strong> Gaze synchrony tracked average engagement and predicted trailer ratings. It accompanied neural synchrony in the default mode network in both datasets and in visual cortex in one. For replication, shared gaze is a measurable correlate of shared neural responses, even outside visual cortex.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.1038/s41467-026-80672-9" target="_blank" rel="noopener">Human gaze-based attention during natural reading enhances language model-brain alignment of sentence-level semantic representations</a></div>
+    <div class="paper-meta">Zhou et al. (Bi) · Capital Normal University · Nature Communications, 2026-12-21
+      <span class="tag tag-cross">Cross-cutting</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> Across three Chinese reading datasets, the authors combined eye tracking with fMRI. They contrasted sentence representations that gave every word equal weight with representations weighted by gaze, separating fixated words from nearby previewed words.</p>
+      <p><strong>Finding</strong> Gaze weighting improved alignment in attention and language networks. Previewed words contributed more in richer contexts, while fixated words mattered more in sparse contexts. The result makes gaze weighting a relevant comparison for replications of brain–model alignment.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.1038/s41467-026-80528-2" target="_blank" rel="noopener">A network target for verbal episodic memory dysfunction derived from brain lesions and stimulation sites</a></div>
+    <div class="paper-meta">Howard et al. (Fox) · Mass General Brigham and Harvard · Nature Communications, 2026-12-21
+      <span class="tag tag-cross">Cross-cutting</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The authors combined 12 datasets covering 1,247 people with focal lesions or sites of deep or transcranial brain stimulation. They evaluated a common connectivity map in three held-out datasets and compared it with maps derived from individual methods.</p>
+      <p><strong>Finding</strong> Connectivity to the shared network explained more variance in the held-out data. Across 21 earlier trials, overlap with the network correlated with trial effect size. These retrospective associations leave prospective targeting efficacy unresolved.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://www.psyarxiv.org/preprint/kn256/v1" target="_blank" rel="noopener">Vividness shapes the impact of episodic simulation on learning and plausibility estimates</a></div>
+    <div class="paper-meta">Benoit et al. (Dabas) · CU Boulder and Max Planck Institute · PsyArXiv preprint, 2026-12-27
+      <span class="tag tag-cross">Cross-cutting</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> Participants imagined liked or disliked people at familiar locations and rated each imagined episode. In a second task they imagined possible events once or five times and judged their plausibility.</p>
+      <p><strong>Finding</strong> Locations paired with liked people gained more appeal at higher reported vividness. Repeated events seemed more plausible, but frequency explained no additional variation after accounting for vividness. Because repetition itself changed vividness, this adjustment cannot isolate a causal effect of vividness.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://arxiv.org/abs/2612.38506" target="_blank" rel="noopener">How Models Memorize vs. Generalize: Intervening via Features and Labels</a></div>
+    <div class="paper-meta">Singhal &amp; Kim · North Carolina State · arXiv preprint, 2026-12-23
+      <span class="tag tag-cross">Cross-cutting</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The authors manipulated features and labels in image and text classification tasks. They distinguished a response specific to a training example from one that transferred to unseen examples containing the feature.</p>
+      <p><strong>Finding</strong> As the frequency of a feature changed, models moved from ignoring it to recognizing it only in specific examples and then to generalizing it. In the tested settings, memorizing labels reduced example-specific feature responses and promoted transfer.</p>
+
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.1016/j.biosystems.2026.106051" target="_blank" rel="noopener">Memory as maintained coupling: a Kuramoto model formalization of synchronization dynamics and developmental pruning in neural systems</a></div>
+    <div class="paper-meta">Alvarado et al. (González-Paz) · IVIC · BioSystems, 2026-12-23
+      <span class="tag tag-cross">Cross-cutting</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The authors simulated interacting oscillators with a connectivity pattern informed by developing mouse CA3. They separated the effects of external stimulation from changes in connection strength and tested how the network responded to later cues.</p>
+      <p><strong>Finding</strong> The network’s recall score reached 0.955 with adaptive coupling and 0.481 in the ablation. Its measure of post-stimulus synchrony rose from 0.569 to 0.988. These are model outcomes, and they do not establish that biological CA3 uses the same mechanism.</p>
+      <p><em>Abstract-only match. The abstract identifies the hippocampal circuit used to constrain the model.</em></p>
+    </div>
+
+  </div>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.21203/rs.3.rs-11600650/v1" target="_blank" rel="noopener">Persistent Cognitive Dynamics through Reentrant Neural Computation</a></div>
+    <div class="paper-meta">Chae · ETRI · Research Square preprint, 2026-12-24
+      <span class="tag tag-cross">Cross-cutting</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> The model fed internal states back into later processing. The author replaced those states or disabled recurrence, then compared continued input with periodic reminders of the relevant information.</p>
+      <p><strong>Finding</strong> Retrieval deteriorated sharply when the returning state was replaced or recurrence was disabled. The effect of earlier content faded during continued input, while repeated reminders sustained recall. Training distance predicted how long an influence persisted.</p>
+      <p><em>Abstract-only match. The abstract specifies the memory retrieval intervention.</em></p>
+    </div>
+
+  </div>
+<a href="#top">Back to summary</a>
+</div>
+<div class="section" id="peri">
+  <h2 class="section-header tag-peri">Peripheral</h2>
+  <div class="paper">
+    <div class="paper-title"><a href="https://doi.org/10.1016/j.concog.2026.104181" target="_blank" rel="noopener">Searching for the roots of highly superior autobiographic memory: An investigation of self-prioritization effects</a></div>
+    <div class="paper-meta">Atzeni et al. (Galfano) · University of Padova · Consciousness and Cognition, 2026-12-26
+      <span class="tag tag-peri">Peripheral</span>
+    </div>
+    <div class="paper-body">
+      <p><strong>Approach</strong> Participants with highly superior autobiographical memory and matched controls learned links between neutral shapes and labels for themselves or someone else. A second task tested whether those shapes held attention when a new target appeared to one side.</p>
+      <p><strong>Finding</strong> The group advantage appeared on matching trials involving self-related stimuli. The second task showed no clear group difference. The study links exceptional recall to a specific response advantage without showing that it explains autobiographical memory.</p>
+      <p><em>Abstract-only match. The abstract describes the test of self-related episodic associations.</em></p>
+    </div>
+
+  </div>
+<a href="#top">Back to summary</a>
+</div>
+<div class="excluded">
+  <h2>Papers Scanned but Not Included</h2>
+  <ul>
+    <li><strong>Hippocampal replay: Where’s the value?</strong> · Commentary on earlier work, without a new study or model.</li>
+    <li><strong>Prospective coding and path integration emerge as equilibrium solutions of self-organizing neural networks with firing-rate adaptation</strong> · The publication dates in OpenAlex and Europe PMC point to November. December 22 was the PubMed listing date.</li>
+    <li><strong>Social location updating and step-and-tune familiarity coding in dorsal hippocampal CA2</strong> · The December 21 posting was a revision of an earlier preprint.</li>
+    <li><strong>An Oscillatory Neural Network Model of Sequential Short-Term Memory with Cyclic Connections</strong> · The July conference publication appeared in PubMed in December.</li>
+    <li><strong>Learning Distance for Short and Long Contexts: Shared Token Coordinates and Query-Key Caps</strong> · The study evaluates language prediction across context lengths without isolating retention or recall. Low library affinity.</li>
+    <li><strong>Virtual reality immersion before learning</strong> · Previously screened on December 27. Low library affinity and differences in engagement complicate interpretation.</li>
+    <li><strong>A Hippocampus-Inspired Node Index for Biomedical RAG: What Helped and What Did Not on a Small, Lexically Strong Benchmark</strong> · A retrieval application without a direct test of the proposed hippocampal mechanism.</li>
+    <li><strong>A neural clock underlying an auditory memory</strong> · Previously reported on 2026-12-27.</li>
+    <li><strong>AI models can predict and collaboratively modulate human memory search</strong> · Previously reported on 2026-09-02.</li>
+    <li><strong>Beyond the Smoothness-Recall Paradox: Dual-Regime Composable NTK Memory for Long-Context Transformers</strong> · Previously reported on 2026-12-27.</li>
+    <li><strong>Continual Learning from a Year of News: How Data Exposure Shapes Fact Acquisition and Forgetting in LLMs</strong> · Previously reported on 2026-12-27.</li>
+    <li><strong>Emergent oscillations as a phase code for sequential memory in recurrent networks</strong> · Previously reported on 2026-12-27.</li>
+    <li><strong>Hippocampal patterns and associative memory: Distinct intracranial EEG temporal encoding patterns support memory</strong> · Previously reported on 2026-12-27.</li>
+    <li><strong>Inhibitory mechanism for generating hippocampal memory signals in food-caching birds</strong> · Previously reported on 2026-12-27.</li>
+    <li><strong>Marlin: Recurrent KV Memory for Looped Language Models</strong> · Previously reported on 2026-12-27.</li>
+    <li><strong>Online integration of associatively activated medial temporal lobe representations supports mediated conditioning in humans</strong> · Previously reported on 2026-12-27.</li>
+    <li><strong>Posterior cingulate cortex-centered default mode network dynamics encode shared affective appraisal during narrative comprehension</strong> · Previously reported on 2026-12-27.</li>
+    <li><strong>Remembering the payoff reinstates its earlier setup</strong> · Previously reported on 2026-12-27.</li>
+  </ul>
+</div>
+<div class="excluded">
+  <h2>Search coverage</h2>
+  <ul>
+    <li>The search covered December 21 through the morning of December 28 in Hong Kong. The journal scan extended back to December 15. The archive check excluded prior coverage, including the December 27 report. Five earlier omissions from December 14–18 are marked as backfills.</li>
+    <li>None of the 28 priority journal pages returned usable listings. PubMed, Crossref, Europe PMC and OpenAlex supplemented the direct checks. Some abstracts and online dates remained unavailable. The screen combined automated title and abstract matching with manual review of potential matches. Papers with weak metadata may have been missed.</li>
+    <li>The search included paginated arXiv queries, category listings, 127 first postings from PsyArXiv and 186 neuroscience records from bioRxiv including revisions. Conference searches were targeted. The search also reused records collected on December 27. The local library helped assess borderline cases.</li>
+    <li>Gong and colleagues report neural synchrony during naturalistic viewing. The search did not verify additional uses of Sherlock, PIEMAN, Tunnel or OpenNeuro ds005658 beyond work already in the archive. Availability badges indicate positive evidence only.</li>
+  </ul>
+</div>
+</body>
+</html>
